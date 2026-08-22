@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import connectDB from "@/lib/db";
+import connectDB, { isValidObjectId } from "@/lib/db";
 import Repository from "@/schemas/Repository";
 import { requireAuth } from "@/modules/auth/actions";
 import { fetchUserRepos, getGithubToken } from "@/modules/repositories/lib/github";
@@ -98,6 +98,10 @@ export async function getRepositories() {
 }
 
 export async function getRepository(repoId: string) {
+    if (!isValidObjectId(repoId)) {
+        return null;
+    }
+
     const user = await requireAuth();
     await connectDB();
 
@@ -106,6 +110,10 @@ export async function getRepository(repoId: string) {
 
 
 export async function startIndexing(repoId:string){
+    if (!isValidObjectId(repoId)) {
+        throw new Error("Repository not found");
+    }
+
     const user = await requireAuth();
     await connectDB();
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isValidObjectId } from "@/lib/db";
 import { getRepository } from "@/modules/repositories/actions";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ import {
 } from "@/components/ui/empty";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Message01Icon } from "@hugeicons/core-free-icons";
+import { getChatMessages } from "@/modules/chat/actions";
+import { ChatView } from "@/modules/chat/components/chat-view";
 
 export default async function ChatRepoPage({
   params,
@@ -26,14 +29,20 @@ export default async function ChatRepoPage({
   params: Promise<{ repoId: string }>;
 }) {
   const { repoId } = await params;
+
+  if (!isValidObjectId(repoId)) {
+    notFound();
+  }
+
   const repo = await getRepository(repoId);
+  const initialMessages = await getChatMessages(repoId);
 
   if (!repo) {
     notFound();
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+<main className="flex flex-col gap-4 p-6">
       <PageHeader
         title={repo.fullName}
         description="Chat with this repository"
@@ -48,26 +57,31 @@ export default async function ChatRepoPage({
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Chat coming soon</CardTitle>
-          <CardDescription>Phase 3 will add streaming AI chat here</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Empty className="border-none p-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <HugeiconsIcon icon={Message01Icon} />
-              </EmptyMedia>
-              <EmptyTitle>Not built yet</EmptyTitle>
-              <EmptyDescription>
-                Index status: {repo.indexStatus}. Streaming chat with Streamdown
-                arrives in the next phase.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </CardContent>
-      </Card>
+      {repo.indexStatus === "indexed" ? (
+        <ChatView
+          repoId={repoId}
+          repoName={repo.fullName}
+          initialMessages={initialMessages}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Index this repo first</CardTitle>
+            <CardDescription>
+              Status: {repo.indexStatus}. Index it from the Repositories page,
+              then come back to chat.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              render={<Link href={`/repositories/${repoId}`} />}
+              nativeButton={false}
+            >
+              Go to repository
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </main>
   );
 }

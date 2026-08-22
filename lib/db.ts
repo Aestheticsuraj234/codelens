@@ -7,6 +7,10 @@ if (!MONGODB_URL) {
     throw new Error("MONGODB_URL is not defined")
 }
 
+export function isValidObjectId(id: string): boolean {
+    return mongoose.isValidObjectId(id);
+}
+
 export const mongoClient = new MongoClient(MONGODB_URL)
 
 export const mongoDb = mongoClient.db();
