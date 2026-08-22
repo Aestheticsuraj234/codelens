@@ -8,6 +8,25 @@ import Chat from "@/schemas/Chat";
 import Repository from "@/schemas/Repository";
 import { headers } from "next/headers";
 
+
+function getCitations(matches: { metadata?: Record<string, unknown> }[]) {
+  const citations = [];
+  const seen = new Set<string>();
+
+  for (const match of matches) {
+    const path = match.metadata?.path as string | undefined;
+    if (!path || seen.has(path)) continue;
+
+    seen.add(path);
+    citations.push({
+      path,
+      chunk: Number(match.metadata?.chunk ?? 0),
+    });
+  }
+
+  return citations;
+}
+
 export async function POST(req: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
@@ -43,6 +62,8 @@ export async function POST(req: Request) {
     includeMetadata: true,
     filter: { repositoryId: repoId },
   });
+
+  const citations = getCitations(results.matches);
 
   const context = results.matches
     .map(
@@ -80,14 +101,14 @@ export async function POST(req: Request) {
 
         await Chat.updateOne(
           { userId, repoId },
-          { $push: { messages: { role: "assistant", content: reply } } }
+          { $push: { messages: { role: "assistant", content: reply , citations } } }
         );
 
         controller.close();
       },
     }),
     {
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      headers: { "Content-Type": "text/plain; charset=utf-8" , "X-Citations": JSON.stringify(citations) },
     }
   );
 }

@@ -7,6 +7,10 @@ const ChatSchema = new mongoose.Schema({
         {
             role: { type: String, enum: ["user", "assistant"], required: true, },
             content: { type: String, required: true },
+            citations:[{
+                path:String,
+                chunk:Number
+            }],
             createdAt: { type: Date, default: Date.now },
         }
     ]

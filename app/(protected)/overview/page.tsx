@@ -15,13 +15,13 @@ import { Badge } from "@/components/ui/badge";
 export default async function OverviewPage() {
   const user = await requireAuth();
   const repos = await getRepositories();
-  const indexedCount = repos.filter((repo) => repo.indexStatus === "indexed").length;
+  const indexedRepos = repos.filter((repo) => repo.indexStatus === "indexed");
 
   return (
     <main className="flex flex-col gap-6 p-6">
       <PageHeader
         title={`Welcome, ${user.name}`}
-        description="Chat with your GitHub codebases using AI."
+        description="Sync GitHub repos, index them, then chat with your code."
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -41,37 +41,46 @@ export default async function OverviewPage() {
             <CardDescription>Ready for chat</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold">{indexedCount}</p>
+            <p className="text-3xl font-semibold">{indexedRepos.length}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Status</CardTitle>
-            <CardDescription>Dev environment</CardDescription>
+            <CardTitle>Dev mode</CardTitle>
+            <CardDescription>Local only</CardDescription>
           </CardHeader>
           <CardContent>
-            <Badge>Phase 1 complete</Badge>
+            <Badge variant="secondary">pnpm dev + inngest dev</Badge>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Quick start</CardTitle>
-          <CardDescription>Get ready for AI chat in a few steps</CardDescription>
+          <CardTitle>Quick links</CardTitle>
+          <CardDescription>Three steps to chat with a repo</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p>1. Sync your GitHub repositories</p>
-          <p>2. Index a repo (coming in phase 2)</p>
-          <p>3. Open Chat and ask questions about the code</p>
-          <Button
-            className="w-fit"
-            render={<Link href="/repositories" />}
-            nativeButton={false}
-          >
-            Go to repositories
-          </Button>
+        <CardContent className="flex flex-col gap-4">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>Sync repos from GitHub</li>
+            <li>Index a repo (embeddings → Pinecone)</li>
+            <li>Open Chat and ask questions with source citations</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <Button render={<Link href="/repositories" />} nativeButton={false}>
+              Repositories
+            </Button>
+            {indexedRepos.length > 0 ? (
+              <Button
+                variant="outline"
+                render={<Link href="/chat" />}
+                nativeButton={false}
+              >
+                Chat
+              </Button>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
     </main>

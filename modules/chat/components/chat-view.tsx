@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
+import { ChatCitations } from "@/components/chat-citations";
 
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  citations?: { path: string; chunk: number }[];
 };
 
 export function ChatView({
@@ -34,7 +36,7 @@ export function ChatView({
     setMessages((prev) => [
       ...prev,
       { id: `user-${Date.now()}`, role: "user", content: text },
-      { id: `assistant-${Date.now()}`, role: "assistant", content: "" },
+      { id: `assistant-${Date.now()}`, role: "assistant", content: "" , citations: [] },
     ]);
     setLoading(true);
 
@@ -43,6 +45,7 @@ export function ChatView({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ repoId, message: text }),
     });
+    const citations = res.headers.get("X-Citations") ? JSON.parse(res.headers.get("X-Citations")!) : [];
 
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
@@ -58,6 +61,7 @@ export function ChatView({
         next[next.length - 1] = {
           ...next[next.length - 1],
           content: reply,
+          citations,
         };
         return next;
       });
@@ -82,18 +86,23 @@ export function ChatView({
                   align={msg.role === "user" ? "end" : "start"}
                   variant={msg.role === "user" ? "default" : "muted"}
                 >
-                  <BubbleContent>
+                     <BubbleContent>
                     {msg.role === "user" ? (
                       msg.content
                     ) : (
-                      <ChatMarkdown
-                        content={msg.content || "..."}
-                        isAnimating={
-                          loading &&
-                          i === messages.length - 1 &&
-                          msg.role === "assistant"
-                        }
-                      />
+                      <>
+                        <ChatMarkdown
+                          content={msg.content || "..."}
+                          isAnimating={
+                            loading &&
+                            i === messages.length - 1 &&
+                            msg.role === "assistant"
+                          }
+                        />
+                        {!loading || i !== messages.length - 1 ? (
+                          <ChatCitations citations={msg.citations ?? []} />
+                        ) : null}
+                      </>
                     )}
                   </BubbleContent>
                 </Bubble>
