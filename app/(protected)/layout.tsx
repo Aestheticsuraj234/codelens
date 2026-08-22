@@ -1,4 +1,5 @@
-import { requireAuth } from "@/modules/auth/actions";
+import { getCurrentUser, requireAuth } from "@/modules/auth/actions";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 
 export default async function ProtectedLayout({
   children,
@@ -6,6 +7,7 @@ export default async function ProtectedLayout({
   children: React.ReactNode;
 }) {
   await requireAuth();
+  const user = await getCurrentUser();
 
-  return <div className="flex min-h-full flex-1 flex-col">{children}</div>;
+  return <DashboardShell user={user!}>{children}</DashboardShell>;
 }
